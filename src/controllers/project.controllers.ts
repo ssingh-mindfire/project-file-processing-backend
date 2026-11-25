@@ -1,0 +1,65 @@
+import type { Request, Response, NextFunction } from "express";
+
+import {
+  getAllProjectsService,
+  getProjectByIdService,
+  createProjectService,
+} from "../services/project.service.js";
+
+export const createProjectController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const project = await createProjectService(req.body);
+    res.status(201).json({
+      success: true,
+      message: "Project created successfully",
+      data: project,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAllProjectsController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projects = await getAllProjectsService();
+    res.status(200).json({
+      success: true,
+      data: projects,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getProjectByIdController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { projectId } = req.params;
+    if (typeof projectId !== "string") {
+      res.status(400).json({
+        success: false,
+        message: "Invalid project ID",
+      });
+      return;
+    }
+    const project = await getProjectByIdService(projectId);
+
+    res.status(200).json({
+      success: true,
+      data: project,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
