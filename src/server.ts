@@ -1,5 +1,5 @@
-import app from "./app.js";
-import { testDatabaseConnection } from "./config/database.js";
+import app from './app.js';
+import { testDatabaseConnection } from './config/database.js';
 const port = 3000;
 testDatabaseConnection()
   .then(() => {

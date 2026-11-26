@@ -38,6 +38,6 @@
     "moduleDetection": "force",
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "esModuleInterop": true,  
+    "esModuleInterop": true
   }
 }

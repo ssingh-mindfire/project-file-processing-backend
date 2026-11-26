@@ -1,11 +1,7 @@
-import { pool } from "../config/database.js";
+import { pool } from '../config/database.js';
+import type { ICreateProjectInput } from '../types/project-type.js';
 
-export interface CreateProjectInputDTO {
-  name: string;
-  description: string | null;
-}
-
-export const createProject = async (input: CreateProjectInputDTO) => {
+export const createProject = async (input: ICreateProjectInput) => {
   const query = `INSERT INTO projects (id, name, description) 
     VALUES ($1, $2, $3)
     RETURNING *;

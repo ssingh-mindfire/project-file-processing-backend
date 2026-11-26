@@ -1,4 +1,4 @@
-import "dotenv/config";
+import 'dotenv/config';
 
 interface PostgresConfig {
   postgres: {
@@ -20,18 +20,18 @@ const requiredEnv = (key: string): string => {
   return value;
 };
 
-const port = Number(requiredEnv("POSTGRES_PORT"));
+const port = Number(requiredEnv('POSTGRES_PORT'));
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error("POSTGRES_PORT must be a valid port number");
+  throw new Error('POSTGRES_PORT must be a valid port number');
 }
 
 export const env: PostgresConfig = {
   postgres: {
-    host: "localhost",
+    host: 'localhost',
     port,
-    database: requiredEnv("POSTGRES_DB"),
-    user: requiredEnv("POSTGRES_USER"),
-    password: requiredEnv("POSTGRES_PASSWORD"),
+    database: requiredEnv('POSTGRES_DB'),
+    user: requiredEnv('POSTGRES_USER'),
+    password: requiredEnv('POSTGRES_PASSWORD'),
   },
 };

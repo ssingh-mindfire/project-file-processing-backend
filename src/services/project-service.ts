@@ -2,11 +2,11 @@ import {
   getAllProjects,
   getProjectById,
   createProject,
-  type CreateProjectInputDTO,
-} from "../repositories/project.repositories.js";
-import { AppError } from "../utils/app-error.js";
+} from '../repositories/project-repositories.js';
+import type { ICreateProjectInput } from '../types/project-type.js';
+import { AppError } from '../utils/app-error.js';
 
-export const createProjectService = async (input: CreateProjectInputDTO) => {
+export const createProjectService = async (input: ICreateProjectInput) => {
   return await createProject(input);
 };
 
@@ -17,7 +17,7 @@ export const getAllProjectsService = async () => {
 export const getProjectByIdService = async (id: string) => {
   const project = await getProjectById(id);
   if (!project) {
-    throw new AppError("Project not found", 404);
+    throw new AppError('Project not found', 404);
   }
   return project;
 };

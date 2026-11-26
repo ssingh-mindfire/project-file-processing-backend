@@ -1,5 +1,5 @@
-import { Pool } from "pg";
-import { env } from "./env.js";
+import { Pool } from 'pg';
+import { env } from './env.js';
 
 export const pool = new Pool({
   host: env.postgres.host,
@@ -12,16 +12,16 @@ export const pool = new Pool({
   connectionTimeoutMillis: 5000,
 });
 
-pool.on("error", (error) => {
-  console.error("Unexpected PostgreSQL pool error:", error);
+pool.on('error', (error) => {
+  console.error('Unexpected PostgreSQL pool error:', error);
 });
 
 export const testDatabaseConnection = async (): Promise<void> => {
   const client = await pool.connect();
 
   try {
-    await client.query("SELECT 1");
-    console.log("PostgreSQL connected successfully");
+    await client.query('SELECT 1');
+    console.log('PostgreSQL connected successfully');
   } finally {
     client.release();
   }
