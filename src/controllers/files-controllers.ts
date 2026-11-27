@@ -3,6 +3,7 @@ import {
   deletePojectFileService,
   getProjectFilesService,
   uploadFileService,
+  downloadFileService,
 } from '../services/files-services.js';
 import { AppError } from '../utils/app-error.js';
 import { rm } from 'node:fs/promises';
@@ -76,6 +77,27 @@ export const deleteProjectFileController = async (
       success: true,
       message: 'File deleted successfully',
       data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const downloadProjectFileController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { projectId, fileId } = req.params;
+
+    if (typeof projectId !== 'string' || typeof fileId != 'string') {
+      throw new AppError('Invalid project ID or file ID', 400);
+    }
+    const file = await downloadFileService(projectId, fileId);
+
+    return res.download(file.storage_path, file.original_name, (error) => {
+      if (error) next(error);
     });
   } catch (error) {
     next(error);

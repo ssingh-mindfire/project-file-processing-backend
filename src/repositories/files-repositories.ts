@@ -62,3 +62,15 @@ export const deleteFile = async (projectId: string, fileId: string) => {
   const results = await pool.query(query, [fileId, projectId]);
   return results.rows[0];
 };
+
+export const getFileById = async (fileId: string) => {
+  const result = await pool.query(
+    `SELECT id, project_id, original_name, storage_path,
+            mime_type, size, file_type
+     FROM files
+     WHERE id = $1`,
+    [fileId],
+  );
+
+  return result.rows[0] ?? null;
+};

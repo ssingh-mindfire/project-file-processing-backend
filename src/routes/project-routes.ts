@@ -1,39 +1,23 @@
 import { Router } from 'express';
-import multer from 'multer';
-
 import {
   getAllProjectsController,
   getProjectByIdController,
   createProjectController,
+  updateProjectController,
 } from '../controllers/project-controllers.js';
-import {
-  deleteProjectFileController,
-  getProjectFilesController,
-  uploadFileServiceController,
-} from '../controllers/files-controllers.js';
-import { validateProject } from '../middleware/validate-project.js';
-import path from 'node:path';
 
-const upload = multer({
-  dest: path.resolve(process.cwd(), 'storage', 'uploads'),
-  limits: {
-    files: 10,
-    fileSize: 10 * 1024 * 1024,
-  },
-});
+import filesRouter from './files-routes.js';
+import jobRouter from './jobs-routes.js';
 
-const router = Router();
+const projectRouter = Router();
 
-router.post('/', createProjectController);
-router.get('/', getAllProjectsController);
-router.get('/:projectId', getProjectByIdController);
-router.get('/:projectId/files', getProjectFilesController);
-router.post(
-  '/:projectId/files',
-  validateProject,
-  upload.array('files', 10),
-  uploadFileServiceController,
-);
-router.delete('/:projectId/files/:fileId', deleteProjectFileController);
+projectRouter.post('/', createProjectController);
+projectRouter.get('/', getAllProjectsController);
+projectRouter.get('/:projectId', getProjectByIdController);
+projectRouter.patch('/:projectId', updateProjectController);
 
-export default router;
+projectRouter.use('/:projectId/files', filesRouter);
+
+projectRouter.use('/:projectId/jobs', jobRouter);
+
+export default projectRouter;

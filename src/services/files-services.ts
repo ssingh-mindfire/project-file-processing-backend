@@ -1,5 +1,10 @@
-import { rm } from 'node:fs/promises';
-import { createFiles, deleteFile, getProjectFiles } from '../repositories/files-repositories.js';
+import { rm, stat } from 'node:fs/promises';
+import {
+  createFiles,
+  deleteFile,
+  getFileById,
+  getProjectFiles,
+} from '../repositories/files-repositories.js';
 import { getProjectById } from '../repositories/project-repositories.js';
 import { AppError } from '../utils/app-error.js';
 import { getProjectByIdService } from './project-service.js';
@@ -41,4 +46,36 @@ export const deletePojectFileService = async (projectId: string, fileId: string)
   }
 
   return { fileId: file.id };
+};
+
+export const downloadFileService = async (projectId: string, fileId: string) => {
+  if (!projectId.trim() || !fileId?.trim()) {
+    throw new AppError('Invalid project ID or file ID', 400);
+  }
+  await getProjectByIdService(projectId);
+  const file = await getFileById(fileId);
+
+  if (!file) {
+    throw new AppError('File not found', 404);
+  }
+
+  if (file.project_id !== projectId) {
+    throw new AppError('File does not belong to this project', 403);
+  }
+
+  try {
+    const info = await stat(file.storage_path);
+
+    if (!info.isFile()) {
+      throw new AppError('Stored file is unavailable', 500);
+    }
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      throw new AppError('Stored file is unavailable', 500);
+    }
+
+    throw error;
+  }
+
+  return file;
 };
