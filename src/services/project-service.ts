@@ -1,8 +1,10 @@
+import { unlink } from 'node:fs/promises';
 import {
   getAllProjects,
   getProjectById,
   createProject,
   updateProject,
+  deleteProject,
 } from '../repositories/project-repositories.js';
 import type { ICreateProjectInput, IProjectUpdate } from '../types/project-type.js';
 import { AppError } from '../utils/app-error.js';
@@ -68,5 +70,18 @@ export const updateProjectService = async (projectId: string, body: unknown) => 
     if (!updated) {
       throw new AppError('Project not found', 404);
     }
+  }
+};
+
+export const deleteProjectService = async (projectId: string) => {
+  const storagePaths = await deleteProject(projectId);
+
+  const results = await Promise.allSettled(storagePaths.map((path) => unlink(path)));
+
+  const failedCount = results.filter((result) => result.status === 'rejected').length;
+
+  if (failedCount > 0) {
+    // need a proper way to cleanup the failed files cleanup on storage.
+    console.error(`Project ${projectId}: ${failedCount} files need cleanup`);
   }
 };

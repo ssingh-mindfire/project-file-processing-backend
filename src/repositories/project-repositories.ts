@@ -1,5 +1,6 @@
 import { pool } from '../config/database.js';
 import type { ICreateProjectInput, IProjectUpdate } from '../types/project-type.js';
+import { AppError } from '../utils/app-error.js';
 
 export const createProject = async (input: ICreateProjectInput) => {
   const query = `INSERT INTO projects (id, name, description) 
@@ -71,4 +72,56 @@ export const updateProject = async (projectId: string, data: IProjectUpdate): Pr
   );
 
   return result.rowCount === 1;
+};
+
+export const deleteProject = async (projectId: string) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const project = await client.query(
+      `SELECT id
+      FROM projects
+      WHERE id = $1
+      FOR UPDATE`,
+      [projectId],
+    );
+
+    if (project.rowCount === 0) {
+      throw new AppError('Project not found', 400);
+    }
+
+    const activeJobs = await client.query(
+      `SELECT id
+       FROM jobs
+       WHERE project_id = $1
+         AND status IN ('PENIDING', 'PROCESSING')
+       FOR UPDATE`,
+      [projectId],
+    );
+
+    if (activeJobs.rows.length > 0) {
+      throw new AppError('Cannot delete project with active jobs', 409);
+    }
+
+    const files = await client.query(
+      `SELECT storage_path
+       FROM files 
+       WHERE project_id = $1`,
+      [projectId],
+    );
+
+    await client.query(
+      `DELETE FROM projects 
+      WHERE id = $1`,
+      [projectId],
+    );
+    await client.query('COMMIT');
+    return files.rows.map((file) => file.storage_path);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 };

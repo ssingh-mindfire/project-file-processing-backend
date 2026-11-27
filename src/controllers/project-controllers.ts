@@ -5,7 +5,9 @@ import {
   getProjectByIdService,
   createProjectService,
   updateProjectService,
+  deleteProjectService,
 } from '../services/project-service.js';
+import { AppError } from '../utils/app-error.js';
 
 export const createProjectController = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -67,6 +69,24 @@ export const updateProjectController = async (req: Request, res: Response, next:
     res.status(200).json({
       success: true,
       message: 'Project updated successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteProjectController = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { projectId } = req.params;
+    if (typeof projectId !== 'string') {
+      throw new AppError('Invalid project ID', 400);
+    }
+
+    await deleteProjectService(projectId);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Project deleted successfully',
     });
   } catch (error) {
     next(error);
