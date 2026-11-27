@@ -1,15 +1,19 @@
+import 'dotenv/config';
+
 import app from './app.js';
 import { testDatabaseConnection } from './config/database.js';
 import { startJobDispatcher } from './services/job-dispatcher.js';
 
-const port = 3000;
+const port = Number(process.env.PORT ?? 3000);
+
 testDatabaseConnection()
   .then(() => {
     app.listen(port, () => {
-      console.log(`Listening to port ${port}`);
+      console.log(`Listening on port ${port}`);
       startJobDispatcher();
     });
   })
   .catch((error) => {
-    console.log(error);
+    console.error('Failed to start server:', error);
+    process.exit(1);
   });
