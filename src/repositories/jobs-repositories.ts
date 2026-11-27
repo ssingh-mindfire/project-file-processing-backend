@@ -42,7 +42,8 @@ export const createZipJob = async (projectId: string, fileIds: string[]) => {
     const result = await client.query(
       `INSERT INTO jobs (id, project_id, type, status)
        VALUES ($1, $2, 'ZIP_COMPRESSION', 'PENDING')
-       RETURNING *`,
+       RETURNING 
+         id, project_id, type, status, created_at`,
       [jobId, projectId],
     );
 

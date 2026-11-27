@@ -1,6 +1,7 @@
 import { AppError } from '../utils/app-error.js';
 
 import { createZipJob, getJobById } from '../repositories/jobs-repositories.js';
+import { formatJobStatusResponse } from '../utils/job-status-response.js';
 
 export const createZipJobService = async (projectId: string, fileIds: unknown) => {
   if (typeof projectId !== 'string' || !projectId.trim()) {
@@ -33,5 +34,5 @@ export const getJobService = async (projectId: string, jobId: string) => {
     throw new AppError('Job not found', 404);
   }
 
-  return job;
+  return formatJobStatusResponse(job);
 };
