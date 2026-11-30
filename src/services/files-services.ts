@@ -5,18 +5,17 @@ import {
   getFileById,
   getProjectFiles,
 } from '../repositories/files-repositories.js';
-import { getProjectById } from '../repositories/project-repositories.js';
 import { AppError } from '../utils/app-error.js';
 import { getProjectByIdService } from './project-service.js';
 
-export const uploadFileService = async (proejctId: string, files: Express.Multer.File[]) => {
+export const uploadFileService = async (projectId: string, files: Express.Multer.File[]) => {
   if (files.length === 0) {
     throw new AppError('At least one file is required', 400);
   }
 
-  await getProjectById(proejctId);
+  await getProjectByIdService(projectId);
 
-  return await createFiles(proejctId, files);
+  return await createFiles(projectId, files);
 };
 
 export const getProjectFilesService = async (projectId: string) => {

@@ -26,3 +26,14 @@ export interface IJobStatusRow {
   created_at: Date;
   updated_at: Date;
 }
+
+export interface IZipFile {
+  id: string;
+  original_name: string;
+  storage_path: string;
+}
+
+export interface IZipWorkerData {
+  jobId: string;
+  files: IZipFile[];
+}

@@ -3,19 +3,9 @@ import { createWriteStream } from 'node:fs';
 import { mkdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ZipArchive } from 'archiver';
+import type { IZipWorkerData } from '../types/project-type.js';
 
-interface ZipFile {
-  id: string;
-  original_name: string;
-  storage_path: string;
-}
-
-interface ZipWorkerData {
-  jobId: string;
-  files: ZipFile[];
-}
-
-const { jobId, files } = workerData as ZipWorkerData;
+const { jobId, files } = workerData as IZipWorkerData;
 
 const createZip = async () => {
   const directory = path.resolve(process.cwd(), 'storage', 'generated');
