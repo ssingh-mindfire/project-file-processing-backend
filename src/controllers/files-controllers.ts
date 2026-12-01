@@ -54,7 +54,7 @@ export const getProjectFilesController = async (
     }
     const files = await getProjectFilesService(projectId);
     return res.status(200).json({
-      sucess: true,
+      success: true,
       data: files,
     });
   } catch (error) {

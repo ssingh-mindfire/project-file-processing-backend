@@ -1,0 +1,44 @@
+openapi: '3.0.0'
+
+
+info : 
+  title: File processing API
+  version: 1.0.0
+  description: API documenation for File Processing
+
+servers : 
+  - url : http://localhost:3000/api
+    description: Development Server
+
+tags :
+  - name : Projects
+    description : Project management APIs
+  - name: Jobs
+    description: Jobs management APIs
+  - name: Files
+    description: File management APIs
+
+paths: 
+  /projects:
+    $ref: './projects.yaml#/paths/~1projects'
+
+  /projects/{projectId}:
+    $ref: './projects.yaml#/paths/~1projects~1{projectId}'
+  
+  /projects/{projectId}/jobs/zip:
+    $ref: './jobs.yaml#/paths/~1projects~1{projectId}~1jobs~1zip'
+
+  /projects/{projectId}/jobs/{jobId}:
+    $ref: './jobs.yaml#/paths/~1projects~1{projectId}~1jobs~1{jobId}'
+
+  /projects/{projectId}/files:
+    $ref: './files.yaml#/paths/~1projects~1{projectId}~1files'
+
+  /projects/{projectId}/files/{fileId}:
+    $ref: './files.yaml#/paths/~1projects~1{projectId}~1files~1{fileId}'
+
+  /projects/{projectId}/files/{fileId}/download:
+    $ref: './files.yaml#/paths/~1projects~1{projectId}~1files~1{fileId}~1download'
+
+
+

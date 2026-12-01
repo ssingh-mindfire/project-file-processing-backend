@@ -1,0 +1,135 @@
+
+paths:
+  /projects/{projectId}/jobs/zip:
+    post:
+      summary: Create ZIP compression job
+      description: Creates an asynchronous job to compress selected project files into a ZIP archive.
+      tags:
+        - Jobs
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          description: Unique project identifier
+          schema:
+            type: string
+          example: proj_4f1e7b88-e04b-490e-bbae-7f6bac30c4cf
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fileIds
+              properties:
+                fileIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                  example:
+                    - 7589c0fc-df93-4dd5-a8d3-cd839660e5d7
+                    - 7da962bd-687c-4c93-8b9d-4e685f0fea65
+      responses:
+        '202':
+          description: ZIP job created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: ZIP job created successfully
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        example: f9713f45-f11e-41d7-bcea-396c4e8dc441
+                      project_id:
+                        type: string
+                        example: proj_4f1e7b88-e04b-490e-bbae-7f6bac30c4cf
+                      type:
+                        type: string
+                        example: ZIP_COMPRESSION
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - PROCESSING
+                          - COMPLETED
+                          - FAILED
+                        example: PENDING
+                      created_at:
+                        type: string
+                        format: date-time
+        '400':
+          description: Invalid request body or file IDs
+        '404':
+          description: Project or requested files not found
+        '500':
+          description: Internal server error
+
+  /projects/{projectId}/jobs/{jobId}:
+    get:
+      summary: Get job status
+      description: Retrieves the current status and result of a processing job.
+      tags:
+        - Jobs
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          description: Unique project identifier
+          schema:
+            type: string
+        - name: jobId
+          in: path
+          required: true
+          description: Unique job identifier
+          schema:
+            type: string
+          example: f9713f45-f11e-41d7-bcea-396c4e8dc441
+      responses:
+        '200':
+          description: Job status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        example: f9713f45-f11e-41d7-bcea-396c4e8dc441
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - PROCESSING
+                          - COMPLETED
+                          - FAILED
+                        example: COMPLETED
+                      output_file_id:
+                        type: string
+                        nullable: true
+                        example: 17ed4973-7fa2-4960-9ed1-bb93d8029d83
+                      completed_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                        example: '2026-12-01T12:03:26.930Z'
+        '404':
+          description: Project or job not found
+        '500':
+          description: Internal server error

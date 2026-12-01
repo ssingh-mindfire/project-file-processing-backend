@@ -1,0 +1,211 @@
+
+paths:
+  /projects/{projectId}/files:
+    get:
+      summary: Get all project files
+      description: Retrieves all files associated with a project.
+      tags:
+        - Files
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          description: Unique project identifier
+          schema:
+            type: string
+          example: proj_4f1e7b88-e04b-490e-bbae-7f6bac30c4cf
+      responses:
+        '200':
+          description: Project files retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        fileId:
+                          type: string
+                          example: 7589c0fc-df93-4dd5-a8d3-cd839660e5d7
+                        name:
+                          type: string
+                          example: Download Report.pdf
+                        size:
+                          type: integer
+                          example: 225013
+        '404':
+          description: Project not found
+        '500':
+          description: Internal server error
+
+    post:
+      summary: Upload files to a project
+      description: Uploads multiple files to a project. Maximum 10 files per request, with a maximum size of 10 MB per file.
+      tags:
+        - Files
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          description: Unique project identifier
+          schema:
+            type: string
+          example: proj_4f1e7b88-e04b-490e-bbae-7f6bac30c4cf
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - files
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  maxItems: 10
+                  description: Files to upload (maximum 10 MB each)
+      responses:
+        '201':
+          description: Files uploaded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Files uploaded successfully
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          example: 9cec4241-64de-4669-bb98-1cc36b35f788
+                        project_id:
+                          type: string
+                          example: proj_4f1e7b88-e04b-490e-bbae-7f6bac30c4cf
+                        original_name:
+                          type: string
+                          example: Download Report.pdf
+                        stored_name:
+                          type: string
+                          example: f554796312e818092db9a6e006ecdfe5
+                        size:
+                          type: string
+                          example: '225013'
+                        storage_path:
+                          type: string
+                          example: storage/uploads/f554796312e818092db9a6e006ecdfe5
+                        file_type:
+                          type: string
+                          example: UPLOADED
+                        mime_type:
+                          type: string
+                          example: application/pdf
+                        checksum:
+                          type: string
+                          nullable: true
+                          example: null
+                        created_at:
+                          type: string
+                          format: date-time
+        '400':
+          description: Invalid upload request
+        '404':
+          description: Project not found
+        '413':
+          description: Uploaded file exceeds the allowed size
+        '500':
+          description: Internal server error
+
+  /projects/{projectId}/files/{fileId}:
+    delete:
+      summary: Delete a project file
+      description: Deletes a file associated with the specified project.
+      tags:
+        - Files
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: fileId
+          in: path
+          required: true
+          description: Unique file identifier
+          schema:
+            type: string
+          example: 9cec4241-64de-4669-bb98-1cc36b35f788
+      responses:
+        '200':
+          description: File deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: File deleted successfully
+                  data:
+                    type: object
+                    properties:
+                      fileId:
+                        type: string
+                        example: 9cec4241-64de-4669-bb98-1cc36b35f788
+        '404':
+          description: Project or file not found
+        '500':
+          description: Internal server error
+
+  /projects/{projectId}/files/{fileId}/download:
+    get:
+      summary: Download a project file
+      description: Downloads the specified file associated with a project.
+      tags:
+        - Files
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: fileId
+          in: path
+          required: true
+          description: Unique file identifier
+          schema:
+            type: string
+          example: 9cec4241-64de-4669-bb98-1cc36b35f788
+      responses:
+        '200':
+          description: File downloaded successfully
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: File does not belong to the specified project
+        '404':
+          description: Project or file not found
+        '500':
+          description: Stored file unavailable or internal server error

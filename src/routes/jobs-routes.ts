@@ -1,6 +1,4 @@
 import { Router } from 'express';
-// import { createZipJobController, getJobController } from '../controllers/job-controllers.js';
-
 import { validateProject } from '../middleware/validate-project.js';
 import { createZipJobController, getJobController } from '../controllers/jobs-controllers.js';
 
