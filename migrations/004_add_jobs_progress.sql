@@ -1,0 +1,3 @@
+ALTER TABLE jobs
+ADD COLUMN progress Integer NOT NULL DEFAULT 0
+CHECK (progress BETWEEN 0 AND 100);

@@ -75,6 +75,7 @@ Run migrations in this order:
 1. `001_create_tables.sql`
 2. `002_create_indexes.sql`
 3. `003_add_project_delete_cascade.sql`
+4. `004_add_jobs_progress.sql`
 
 From the project root, using Git Bash on Windows:
 
@@ -94,6 +95,12 @@ MSYS_NO_PATHCONV=1 docker exec -it project-postgres psql -U app_user -d file_pro
 MSYS_NO_PATHCONV=1 docker cp ./migrations/003_add_project_delete_cascade.sql project-postgres:/tmp/003_add_project_delete_cascade.sql
 
 MSYS_NO_PATHCONV=1 docker exec -it project-postgres psql -U app_user -d file_processing -v ON_ERROR_STOP=1 -f /tmp/003_add_project_delete_cascade.sql
+```
+
+```bash
+MSYS_NO_PATHCONV=1 docker cp ./migrations/004_add_jobs_progress.sql project-postgres:/tmp/004_add_jobs_progress.sql
+
+MSYS_NO_PATHCONV=1 docker exec -it project-postgres psql -U app_user -d file_processing -v ON_ERROR_STOP=1 -f /tmp/004_add_jobs_progress.sql
 ```
 
 `MSYS_NO_PATHCONV=1` prevents Git Bash from rewriting the container's `/tmp` path.

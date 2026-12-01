@@ -143,13 +143,14 @@ export const completeZipJob = async (jobId: string, projectId: string, output: I
 
     const result = await client.query(
       `UPDATE jobs
-       SET status = 'COMPLETED',
-           output_file_id = $1,
-           updated_at = NOW()
-       WHERE id = $2
-         AND project_id = $3
-         AND status = 'PROCESSING'
-       RETURNING *`,
+      SET status = 'COMPLETED',
+          progress = 100,
+          output_file_id = $1,
+          updated_at = NOW()
+      WHERE id = $2
+        AND project_id = $3
+        AND status = 'PROCESSING'
+      RETURNING *`,
       [fileId, jobId, projectId],
     );
 
@@ -166,4 +167,19 @@ export const completeZipJob = async (jobId: string, projectId: string, output: I
   } finally {
     client.release();
   }
+};
+
+export const updateJobProgress = async (jobId: string, progress: number) => {
+  const result = await pool.query(
+    `UPDATE jobs
+     SET progress = $2,
+         updated_at = NOW()
+     WHERE id = $1
+       AND status = 'PROCESSING'
+       AND progress < $2
+     RETURNING progress`,
+    [jobId, progress],
+  );
+
+  return result.rows[0] ?? null;
 };

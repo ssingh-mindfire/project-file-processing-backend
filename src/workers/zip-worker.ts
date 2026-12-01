@@ -31,6 +31,20 @@ const createZip = async () => {
       archive.once('warning', reject);
     });
 
+    const totalFiles = files.length;
+    let completedFiles = 0;
+
+    archive.on('entry', () => {
+      completedFiles++;
+
+      const progress = Math.min(99, Math.floor((completedFiles / totalFiles) * 99));
+
+      parentPort?.postMessage({
+        type: 'progress',
+        progress,
+      });
+    });
+
     archive.pipe(output);
 
     for (const file of files) {

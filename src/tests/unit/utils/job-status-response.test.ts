@@ -7,6 +7,7 @@ const baseJob: IJobStatusRow = {
   project_id: 'proj_1001',
   type: 'ZIP_COMPRESSION',
   status: 'PENDING',
+  progress: 0,
   output_file_id: null,
   error_message: null,
   created_at: new Date('2025-01-15T10:40:00Z'),
@@ -33,6 +34,7 @@ describe('formatJobStatusResponse', () => {
     expect(result).toEqual({
       id: 'job_301',
       status: 'PROCESSING',
+      progress: 0,
     });
   });
 
@@ -41,11 +43,13 @@ describe('formatJobStatusResponse', () => {
       ...baseJob,
       status: 'COMPLETED',
       output_file_id: 'file_zip_901',
+      progress: 100,
     });
 
     expect(result).toEqual({
       id: 'job_301',
       status: 'COMPLETED',
+      progress: 100,
       output_file_id: 'file_zip_901',
       completed_at: baseJob.updated_at,
     });

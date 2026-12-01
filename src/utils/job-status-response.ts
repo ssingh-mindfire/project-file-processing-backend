@@ -4,6 +4,7 @@ import { AppError } from './app-error.js';
 export const formatJobStatusResponse = (job: IJobStatusRow) => {
   const id = job.id;
   const status = job.status;
+  const progress = job.progress;
 
   switch (status) {
     case 'PENDING':
@@ -17,12 +18,14 @@ export const formatJobStatusResponse = (job: IJobStatusRow) => {
       return {
         id,
         status,
+        progress: progress,
       };
 
     case 'COMPLETED':
       return {
         id,
         status,
+        progress,
         output_file_id: job.output_file_id,
         completed_at: job.updated_at,
       };

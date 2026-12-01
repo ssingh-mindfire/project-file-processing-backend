@@ -5,6 +5,7 @@ import {
   getJobFiles,
   completeZipJob,
   markJobFailed,
+  updateJobProgress,
 } from '../repositories/jobs-repositories.js';
 
 import { runZipWorker } from '../workers/run-zip-worker.js';
@@ -31,10 +32,17 @@ const processNextJob = async (): Promise<void> => {
         throw new Error('No files found for ZIP job');
       }
 
-      output = await runZipWorker({
-        jobId: job.id,
-        files,
-      });
+      output = await runZipWorker(
+        {
+          jobId: job.id,
+          files,
+        },
+        (progress) => {
+          void updateJobProgress(job.id, progress).catch((error) => {
+            console.error(`Failed to update progress for job ${job.id}:`, error);
+          });
+        },
+      );
 
       await completeZipJob(job.id, job.project_id, output);
 

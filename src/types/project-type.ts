@@ -21,6 +21,7 @@ export interface IJobStatusRow {
   project_id: string;
   type: string;
   status: JobStatus;
+  progress: number;
   output_file_id: string | null;
   error_message: string | null;
   created_at: Date;
