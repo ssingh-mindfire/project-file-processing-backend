@@ -11,6 +11,11 @@ import { AppError } from '../utils/app-error.js';
 
 export const createProjectController = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const { name } = req.body;
+    if (!name) {
+      throw new AppError('Please provide valid name value', 400);
+    }
+
     const project = await createProjectService(req.body);
     res.status(201).json({
       success: true,
