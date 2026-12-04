@@ -96,9 +96,18 @@ export const downloadProjectFileController = async (
     }
     const file = await downloadFileService(projectId, fileId);
 
-    return res.download(file.storage_path, file.original_name, (error) => {
-      if (error) next(error);
-    });
+    return res.download(
+      file.storage_path,
+      file.original_name,
+      {
+        headers: {
+          'Content-Type': file.mime_type ?? 'application/octet-stream',
+        },
+      },
+      (error) => {
+        if (error) next(error);
+      },
+    );
   } catch (error) {
     next(error);
   }

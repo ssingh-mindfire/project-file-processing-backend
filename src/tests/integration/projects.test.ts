@@ -3,25 +3,8 @@ import app from '../../app.js';
 
 import { pool } from '../../config/database.js';
 import request from 'supertest';
-
-const projectRoute = '/api/projects';
-
-const createTestProject = async () => {
-  const response = await request(app).post(projectRoute).send({
-    name: 'Project integration',
-    description: 'Project integration test',
-  });
-  expect(response.status).toBe(201);
-
-  return response.body.data;
-};
-
-const cleanTestDatabase = async () => {
-  await pool.query('DELETE FROM job_files');
-  await pool.query('DELETE FROM jobs');
-  await pool.query('DELETE FROM files');
-  await pool.query('DELETE FROM projects');
-};
+import { cleanTestDatabase } from '../helpers/cleanup-helpers.js';
+import { createTestProject, projectRoute } from '../helpers/project-helpers.js';
 
 beforeEach(async () => {
   await cleanTestDatabase();
@@ -97,7 +80,6 @@ describe(`GET ${projectRoute}/id`, () => {
     const projectData = await createTestProject();
 
     const response = await request(app).get(`${projectRoute}/${projectData.id}`);
-    console.log(response);
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
