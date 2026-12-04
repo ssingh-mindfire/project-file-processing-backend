@@ -199,3 +199,130 @@ docker logs project-postgres
 ### Port 5432 is already in use
 
 Stop the conflicting PostgreSQL service or choose another host port and update the backend database configuration accordingly.
+
+# Integration Test Database Setup---------------------------------------------------------------------------------------------------
+
+This guide explains how to configure the PostgreSQL test database and run integration tests on a new development machine.
+
+## 1. Start PostgreSQL using Docker
+
+Start the existing PostgreSQL container:
+
+```bash
+docker start project-postgres
+```
+
+If the container doesn't exist, create it:
+
+```bash
+docker run --name project-postgres \
+  -e POSTGRES_USER=app_user \
+  -e POSTGRES_PASSWORD=your_password \
+  -e POSTGRES_DB=file_processing \
+  -p 5432:5432 \
+  -d postgres:17
+```
+
+## 2. Create the Test Database
+
+Connect to the PostgreSQL container and create a dedicated test database:
+
+```bash
+docker exec -it project-postgres psql -U app_user -d file_processing
+```
+
+Execute:
+
+```sql
+CREATE DATABASE file_processing_test;
+```
+
+Exit PostgreSQL:
+
+```sql
+\q
+```
+
+## 3. Apply Database Migrations
+
+Run all migrations against the test database.
+
+From the project root, execute:
+
+```bash
+docker exec -i project-postgres psql -v ON_ERROR_STOP=1 -U app_user -d file_processing_test < migrations/001_initial_schema.sql
+
+docker exec -i project-postgres psql -v ON_ERROR_STOP=1 -U app_user -d file_processing_test < migrations/002_create_indexes.sql
+
+docker exec -i project-postgres psql -v ON_ERROR_STOP=1 -U app_user -d file_processing_test < migrations/003_add_project_delete_cascade.sql
+
+docker exec -i project-postgres psql -v ON_ERROR_STOP=1 -U app_user -d file_processing_test < migrations/004_add_jobs_progress.sql
+```
+
+## 4. Configure Environment Variables
+
+Create a `.env.test` file in the project root:
+
+```env
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_DB=file_processing_test
+POSTGRES_USER=app_user
+POSTGRES_PASSWORD=your_password
+```
+
+Use the same credentials configured for your Docker PostgreSQL container.
+
+## 5. Install Dependencies
+
+```bash
+npm install
+```
+
+## 6. Run Integration Tests
+
+Execute the integration test suite:
+
+```bash
+npm run test:integration
+```
+
+Run an individual integration test:
+
+```bash
+npx vitest run --config src/config/vitest-integration-config.ts src/tests/integration/projects.test.ts
+```
+
+## 7. Verify Test Database
+
+To verify that all tables were created:
+
+```bash
+docker exec -it project-postgres psql -U app_user -d file_processing_test
+```
+
+Execute:
+
+```sql
+\dt
+```
+
+Expected tables:
+
+- projects
+- files
+- jobs
+- job_files
+
+Exit:
+
+```sql
+\q
+```
+
+## Important Notes
+
+- Integration tests must always use `file_processing_test`.
+- Never run integration tests against the development or production database.
+- Apply new migrations to the test database whenever the database schema changes.
+- Keep `.env.test` out of Git. Commit an `.env.test.example` with placeholder credentials instead.
