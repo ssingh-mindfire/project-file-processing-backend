@@ -28,7 +28,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 export const env: PostgresConfig = {
   postgres: {
-    host: 'localhost',
+    host: requiredEnv('POSTGRES_HOST'),
     port,
     database: requiredEnv('POSTGRES_DB'),
     user: requiredEnv('POSTGRES_USER'),

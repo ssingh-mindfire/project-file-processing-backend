@@ -8,7 +8,7 @@ const port = Number(process.env.PORT ?? 3000);
 
 testDatabaseConnection()
   .then(() => {
-    app.listen(port, () => {
+    app.listen(port, '0.0.0.0', () => {
       console.log(`Listening on port ${port}`);
       startJobDispatcher();
     });

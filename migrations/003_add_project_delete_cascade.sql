@@ -1,5 +1,3 @@
-BEGIN;
-
 ALTER TABLE files
     DROP CONSTRAINT fk_files_project,
     ADD CONSTRAINT fk_files_project
@@ -28,4 +26,3 @@ ALTER TABLE job_files
         REFERENCES files(id)
         ON DELETE CASCADE;
 
-COMMIT;
