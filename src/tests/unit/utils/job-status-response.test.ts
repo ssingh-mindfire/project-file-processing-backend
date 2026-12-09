@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { formatJobStatusResponse } from '../../../utils/job-status-response.js';
-import type { IJobStatusRow } from '../../../types/project-type.js';
+import { JobStatus, type IJobStatusRow } from '../../../types/project-type.js';
 
 const baseJob: IJobStatusRow = {
   id: 'job_301',
   project_id: 'proj_1001',
   type: 'ZIP_COMPRESSION',
-  status: 'PENDING',
+  status: JobStatus.PENDING,
   progress: 0,
   output_file_id: null,
   error_message: null,
@@ -28,7 +28,7 @@ describe('formatJobStatusResponse', () => {
   it('returns only jobId and status for PROCESSING', () => {
     const result = formatJobStatusResponse({
       ...baseJob,
-      status: 'PROCESSING',
+      status: JobStatus.PROCESSING,
     });
 
     expect(result).toEqual({
@@ -41,14 +41,14 @@ describe('formatJobStatusResponse', () => {
   it('return output_file_id and completed_at for COMPLETED', () => {
     const result = formatJobStatusResponse({
       ...baseJob,
-      status: 'COMPLETED',
+      status: JobStatus.COMPLETED,
       output_file_id: 'file_zip_901',
       progress: 100,
     });
 
     expect(result).toEqual({
       id: 'job_301',
-      status: 'COMPLETED',
+      status: JobStatus.COMPLETED,
       progress: 100,
       output_file_id: 'file_zip_901',
       completed_at: baseJob.updated_at,
@@ -58,13 +58,13 @@ describe('formatJobStatusResponse', () => {
   it('return error_message for FAILED', () => {
     const result = formatJobStatusResponse({
       ...baseJob,
-      status: 'FAILED',
+      status: JobStatus.FAILED,
       error_message: 'Source file not found',
     });
 
     expect(result).toEqual({
       id: 'job_301',
-      status: 'FAILED',
+      status: JobStatus.FAILED,
       error_message: 'Source file not found',
     });
   });

@@ -13,7 +13,7 @@ afterEach(async () => {
   await cleanTestDatabase();
 });
 
-const jobsRoute = '/api/projects/:projectId/jobs';
+export const jobsRoute = '/api/projects/:projectId/jobs';
 
 describe(`POST ${jobsRoute}/zip`, async () => {
   it('should create a zip job, and return job details', async () => {

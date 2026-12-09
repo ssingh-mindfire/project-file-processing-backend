@@ -5,6 +5,9 @@ import { pool } from '../../config/database.js';
 import request from 'supertest';
 import { cleanTestDatabase } from '../helpers/cleanup-helpers.js';
 import { createTestProject, projectRoute } from '../helpers/project-helpers.js';
+import { uploadTestFiles } from '../helpers/file-helpers.js';
+import { jobsRoute } from './jobs.test.js';
+import { JobStatus } from '../../types/project-type.js';
 
 beforeEach(async () => {
   await cleanTestDatabase();
@@ -148,9 +151,38 @@ describe(`DELETE ${projectRoute}/id`, () => {
     expect(getResponse.status).toBe(404);
   });
 
-  it('should return 400, if project not found', async () => {
+  it('should return 404, if project not found', async () => {
     const response = await request(app).delete(`${projectRoute}/proj_123`);
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(404);
     expect(response.body.success).toBe(false);
+  });
+
+  it('should return 409, prevent project deletion for PENDING and PROCESSING jobs', async () => {
+    const project = await createTestProject();
+    const uploadedFilesData = await uploadTestFiles(project.id, ['src/tests/fixtures/sample1.pdf']);
+    const fileId = uploadedFilesData.body.data[0].id;
+    const url = `${jobsRoute.replace(':projectId', project.id)}/zip`;
+
+    const response = await request(app)
+      .post(url)
+      .send({
+        fileIds: [fileId],
+      });
+
+    const jobId = response.body.data.id;
+    expect(response.status).toBe(202);
+    expect(response.body.message).toBe('ZIP job created successfully');
+    expect(response.body.data.status).toBe(JobStatus.PENDING);
+
+    const deleteResponse1 = await request(app).delete(`${projectRoute}/${project.id}`);
+    expect(deleteResponse1.status).toBe(409);
+    expect(deleteResponse1.body.message).toBe('Cannot delete project with active jobs');
+
+    // Simulate dispatcher claiming the job
+    await pool.query(`UPDATE jobs SET status = $1 WHERE id = $2`, [JobStatus.PROCESSING, jobId]);
+
+    const deleteResponse2 = await request(app).delete(`${projectRoute}/${project.id}`);
+    expect(deleteResponse2.status).toBe(409);
+    expect(deleteResponse2.body.message).toBe('Cannot delete project with active jobs');
   });
 });
