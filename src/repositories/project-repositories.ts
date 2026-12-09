@@ -1,5 +1,5 @@
 import { pool } from '../config/database.js';
-import type { ICreateProjectInput, IProjectUpdate } from '../types/project-type.js';
+import { JobStatus, type ICreateProjectInput, type IProjectUpdate } from '../types/project-type.js';
 import { AppError } from '../utils/app-error.js';
 
 export const createProject = async (input: ICreateProjectInput) => {
@@ -88,16 +88,16 @@ export const deleteProject = async (projectId: string) => {
     );
 
     if (project.rowCount === 0) {
-      throw new AppError('Project not found', 400);
+      throw new AppError('Project not found', 404);
     }
 
     const activeJobs = await client.query(
       `SELECT id
        FROM jobs
        WHERE project_id = $1
-         AND status IN ('PENIDING', 'PROCESSING')
+         AND status IN ($2, $3)
        FOR UPDATE`,
-      [projectId],
+      [projectId, JobStatus.PENDING, JobStatus.PROCESSING],
     );
 
     if (activeJobs.rows.length > 0) {

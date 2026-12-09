@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { pool } from '../config/database.js';
 import { AppError } from '../utils/app-error.js';
-import type { IZipOutput } from '../types/project-type.js';
+import { JobStatus, type IZipOutput } from '../types/project-type.js';
 
 export const createZipJob = async (projectId: string, fileIds: string[]) => {
   const client = await pool.connect();
@@ -41,10 +41,10 @@ export const createZipJob = async (projectId: string, fileIds: string[]) => {
 
     const result = await client.query(
       `INSERT INTO jobs (id, project_id, type, status)
-       VALUES ($1, $2, 'ZIP_COMPRESSION', 'PENDING')
+       VALUES ($1, $2, 'ZIP_COMPRESSION', $3)
        RETURNING 
          id, project_id, type, status, created_at`,
-      [jobId, projectId],
+      [jobId, projectId, JobStatus.PENDING],
     );
 
     await client.query(
@@ -80,18 +80,19 @@ export const claimNextZipJob = async () => {
     `WITH next_job AS (
        SELECT id
        FROM jobs
-       WHERE status = 'PENDING'
+       WHERE status = $1
          AND type = 'ZIP_COMPRESSION'
        ORDER BY created_at, id
        FOR UPDATE SKIP LOCKED
        LIMIT 1
      )
      UPDATE jobs AS j
-     SET status = 'PROCESSING',
+     SET status = $2,
          updated_at = NOW()
      FROM next_job
      WHERE j.id = next_job.id
      RETURNING j.*`,
+    [JobStatus.PENDING, JobStatus.PROCESSING],
   );
 
   return result.rows[0] ?? null;
@@ -100,13 +101,13 @@ export const claimNextZipJob = async () => {
 export const markJobFailed = async (jobId: string, errorMessage: string) => {
   const result = await pool.query(
     `UPDATE jobs
-     SET status = 'FAILED',
+     SET status = $3,
          error_message = $2,
          updated_at = NOW()
      WHERE id = $1
-       AND status = 'PROCESSING'
+       AND status = $4
      RETURNING *`,
-    [jobId, errorMessage],
+    [jobId, errorMessage, JobStatus.FAILED, JobStatus.PROCESSING],
   );
 
   return result.rows[0] ?? null;
@@ -143,15 +144,15 @@ export const completeZipJob = async (jobId: string, projectId: string, output: I
 
     const result = await client.query(
       `UPDATE jobs
-      SET status = 'COMPLETED',
+      SET status = $1,
           progress = 100,
-          output_file_id = $1,
+          output_file_id = $2,
           updated_at = NOW()
-      WHERE id = $2
-        AND project_id = $3
-        AND status = 'PROCESSING'
+      WHERE id = $3
+        AND project_id = $4
+        AND status = $5
       RETURNING *`,
-      [fileId, jobId, projectId],
+      [JobStatus.COMPLETED, fileId, jobId, projectId, JobStatus.PROCESSING],
     );
 
     if (result.rowCount !== 1) {
@@ -175,10 +176,10 @@ export const updateJobProgress = async (jobId: string, progress: number) => {
      SET progress = $2,
          updated_at = NOW()
      WHERE id = $1
-       AND status = 'PROCESSING'
+       AND status = $3
        AND progress < $2
      RETURNING progress`,
-    [jobId, progress],
+    [jobId, progress, JobStatus.PROCESSING],
   );
 
   return result.rows[0] ?? null;

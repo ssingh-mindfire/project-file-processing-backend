@@ -149,11 +149,11 @@ describe('deleteProjectService', () => {
     expect(deleteProject).toHaveBeenCalledWith(projectId);
   });
 
-  it('should throw 400 when invalid ID of project provided', async () => {
+  it('should throw 404 when invalid ID of project provided', async () => {
     vi.mocked(deleteProject).mockRejectedValue(new AppError('Project not found', 400));
 
     await expect(deleteProjectService(projectId)).rejects.toMatchObject({
-      statusCode: 400,
+      statusCode: 404,
     });
   });
 
