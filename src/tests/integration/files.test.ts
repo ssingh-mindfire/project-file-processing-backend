@@ -5,6 +5,8 @@ import app from '../../app.js';
 import { cleanTestDatabase } from '../helpers/cleanup-helpers.js';
 import { binaryParser, filesRoute, uploadTestFiles } from '../helpers/file-helpers.js';
 import { unlink } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { pool } from '../../config/database.js';
 
 beforeEach(async () => {
   await cleanTestDatabase();
@@ -130,6 +132,84 @@ describe(`DELETE ${filesRoute}/:fileId`, async () => {
     expect(response.status).toBe(404);
     expect(success).toBe(false);
     expect(message).toBe('File not found');
+  });
+
+  it('should thorw 409, prevent deletion of a GENERATED file', async () => {
+    const project = await createTestProject();
+    const fileId = randomUUID();
+
+    await pool.query(
+      `INSERT INTO files (
+        id, project_id, original_name, stored_name,
+        size, storage_path, file_type, mime_type
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, 'GENERATED', $7)`,
+      [fileId, project.id, 'output.zip', 'output.zip', 1024, 'test-output.zip', 'application/zip'],
+    );
+
+    const response = await request(app).delete(`${projectRoute}/${project.id}/files/${fileId}`);
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe('Generated files cannot be deleted');
+
+    const file = await pool.query('SELECT id FROM files WHERE id = $1', [fileId]);
+
+    expect(file.rowCount).toBe(1);
+  });
+
+  it('should throw 409, prevent deletion of a file used by a PENDING job', async () => {
+    const project = await createTestProject();
+
+    const uploadedFiles = await uploadTestFiles(project.id, ['src/tests/fixtures/sample1.pdf']);
+
+    const fileId = uploadedFiles.body.data[0].id;
+
+    const jobResponse = await request(app)
+      .post(`${projectRoute}/${project.id}/jobs/zip`)
+      .send({ fileIds: [fileId] });
+
+    expect(jobResponse.status).toBe(202);
+    expect(jobResponse.body.data.status).toBe('PENDING');
+
+    const response = await request(app).delete(`${projectRoute}/${project.id}/files/${fileId}`);
+
+    expect(response.status).toBe(409);
+
+    const file = await pool.query('SELECT id FROM files WHERE id = $1', [fileId]);
+
+    expect(file.rowCount).toBe(1);
+  });
+
+  it('should throw 409, prevent deletion of a file used by a PROCESSING job', async () => {
+    const project = await createTestProject();
+
+    const uploadedFiles = await uploadTestFiles(project.id, ['src/tests/fixtures/sample1.pdf']);
+
+    const fileId = uploadedFiles.body.data[0].id;
+
+    const jobResponse = await request(app)
+      .post(`${projectRoute}/${project.id}/jobs/zip`)
+      .send({ fileIds: [fileId] });
+
+    expect(jobResponse.status).toBe(202);
+
+    const jobId = jobResponse.body.data.id;
+
+    // Simulate the dispatcher claiming this same job.
+    await pool.query(
+      `UPDATE jobs
+       SET status = $1
+       WHERE id = $2`,
+      ['PROCESSING', jobId],
+    );
+
+    const response = await request(app).delete(`${projectRoute}/${project.id}/files/${fileId}`);
+
+    expect(response.status).toBe(409);
+
+    const file = await pool.query('SELECT id FROM files WHERE id = $1', [fileId]);
+
+    expect(file.rowCount).toBe(1);
   });
 });
 
