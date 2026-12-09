@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { pool } from '../config/database.js';
+import { AppError } from '../utils/app-error.js';
+import { JobStatus } from '../types/project-type.js';
 
 export const createFiles = async (projectId: string, files: Express.Multer.File[]) => {
   const client = await pool.connect();
@@ -58,9 +60,56 @@ export const getProjectFiles = async (projectId: string) => {
 };
 
 export const deleteFile = async (projectId: string, fileId: string) => {
-  const query = `Delete FROM files where id = $1 AND project_id = $2 RETURNING id, storage_path`;
-  const results = await pool.query(query, [fileId, projectId]);
-  return results.rows[0];
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const fileResult = await client.query(
+      `SELECT id, storage_path, file_type 
+      FROM files 
+      WHERE id = $1 and project_id = $2`,
+      [fileId, projectId],
+    );
+
+    const file = fileResult.rows[0];
+    if (!file) {
+      throw new AppError('File not found', 404);
+    }
+
+    if (file.file_type === 'GENERATED') {
+      throw new AppError('Generated files cannot be deleted', 409);
+    }
+
+    const activeJobs = await client.query(
+      `SELECT j.id
+        FROM job_files jf
+        JOIN jobs j ON j.id = jf.job_id
+        WHERE jf.file_id = $1
+         AND j.status IN ($2, $3)
+        FOR UPDATE of j`,
+      [fileId, JobStatus.PENDING, JobStatus.PROCESSING],
+    );
+
+    if (activeJobs.rowCount && activeJobs.rowCount > 0) {
+      throw new AppError('Cannot delete file while it is being used by an active job', 409);
+    }
+
+    const result = await client.query(
+      `Delete FROM files 
+      where id = $1 AND project_id = $2 
+      RETURNING id, storage_path`,
+      [fileId, projectId],
+    );
+
+    await client.query('COMMIT');
+
+    return result.rows[0] ?? null;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 export const getFileById = async (fileId: string) => {
